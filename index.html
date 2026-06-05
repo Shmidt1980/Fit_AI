@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitAI — Персональный AI-тренер</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "@google/genai": "https://esm.run/@google/genai"
+        }
+      }
+    </script>
+    <style>
+        :root {
+            --accent-color: #1D9E75;
+            --accent-hover: #157456;
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-color: #212529;
+            --text-muted: #6c757d;
+            --border-color: #dee2e6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.5;
+        }
+
+        /* Header */
+        header {
+            background-color: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo-area h1 {
+            font-size: 1.5rem;
+            color: var(--accent-color);
+            font-weight: 700;
+        }
+
+        nav {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: var(--text-color);
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        nav a:hover, nav a.active {
+            color: var(--accent-color);
+        }
+
+        .api-key-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .api-key-container input {
+            padding: 0.4rem 0.8rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            width: 200px;
+        }
+
+        /* Hero Section */
+        .hero {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            text-align: center;
+        }
+
+        .hero h2 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .hero p {
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .stat-card .value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+
+        .stat-card .label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        /* Main Layout */
+        .main-container {
+            max-width: 1200px;
+            margin: 0 auto 3rem auto;
+            padding: 0 1rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards & Components */
+        .panel {
+            background: var(--card-bg);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.01);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .panel-title {
+            font-size: 1.25rem;
+            border-bottom: 2px solid var(--bg-color);
+            padding-bottom: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .param-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .param-label {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        /* Chips */
+        .chips-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .chip {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .chip:hover {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        .chip.selected {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+            color: white;
+        }
+
+        /* Slider */
+        .slider-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .slider-wrapper input[type="range"] {
+            flex: 1;
+            accent-color: var(--accent-color);
+            cursor: pointer;
+        }
+
+        .slider-value {
+            font-weight: bold;
+            min-width: 60px;
+            text-align: right;
+        }
+
+        /* Button */
+        .btn-cta {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 6px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            text-align: center;
+        }
+
+        .btn-cta:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-cta:disabled {
+            background-color: var(--border-color);
+            cursor: not-allowed;
+        }
+
+        /* Output Area States */
+        .state-view {
+            display: none;
+        }
+
+        .state-view.active {
+            display: block;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 3rem 1rem;
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .loading-state {
+            text-align: center;
+            padding: 3rem 1rem;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border-color);
+            border-top: 4px solid var(--accent-color);
+            border-radius: 50%;
+            margin: 0 auto 1rem auto;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-text {
+            white-space: pre-wrap;
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+
+        /* Chat Component */
+        .chat-box {
+            margin-top: 1.5rem;
+            border-top: 1px solid var(--border-color);
+            padding-top: 1.5rem;
+            display: none;
+        }
+
+        .chat-box.active {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .chat-messages {
+            max-height: 250px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            padding-right: 0.5rem;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 0.6rem 1rem;
+            border-radius: 12px;
+            font-size: 0.95rem;
+        }
+
+        .message.user {
+            background-color: var(--bg-color);
+            align-self: flex-end;
+            border-bottom-right-radius: 2px;
+        }
+
+        .message.ai {
+            background-color: #eaf6f1;
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+        }
+
+        .chat-input-row {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .chat-input-row input {
+            flex: 1;
+            padding: 0.6rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+
+        .chat-input-row button {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 0 1.2rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .chat-input-row button:hover {
+            background: var(--accent-hover);
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            border-top: 1px solid var(--border-color);
+            background: var(--card-bg);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Simple toast alert */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #323232;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 4px;
+            display: none;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area">
+            <span style="font-size: 1.7rem;">🤖</span>
+            <h1>FitAI</h1>
+        </div>
+        <nav>
+            <a href="#" class="active" onclick="switchTab('workout')">Тренировки</a>
+            <a href="#" onclick="switchTab('nutrition')">Питание</a>
+            <a href="#" onclick="switchTab('progress')">Прогресс</a>
+        </nav>
+        <div class="api-key-container">
+            <input type="password" id="apiKeyInput" placeholder="Введите Gemini API Key" />
+        </div>
+    </header>
+
+    <section class="hero">
+        <h2>Ваш персональный домашний тренер</h2>
+        <p>Умные тренировки без тренажерного зала и лишних затрат</p>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="value">0 руб</div>
+                <div class="label">Стоимость занятий</div>
+            </div>
+            <div class="stat-card">
+                <div class="value">100%</div>
+                <div class="label">Персонализация под вас</div>
+            </div>
+            <div class="stat-card">
+                <div class="value">10–60 мин</div>
+                <div class="label">Гибкая длительность</div>
+            </div>
+        </div>
+    </section>
+
+    <main class="main-container">
+        <section class="panel">
+            <h3 class="panel-title">Настройка параметров</h3>
+            
+            <div class="param-group">
+                <label class="param-label">Цель тренировки</label>
+                <div class="chips-container" id="goalChips"></div>
+            </div>
+
+            <div class="param-group">
+                <label class="param-label">Уровень подготовки</label>
+                <div class="chips-container" id="levelChips"></div>
+            </div>
+
+            <div class="param-group">
+                <label class="param-label">Доступный инвентарь</label>
+                <div class="chips-container" id="gearChips"></div>
+            </div>
+
+            <div class="param-group">
+                <label class="param-label">Акцент на зону</label>
+                <div class="chips-container" id="zoneChips"></div>
+            </div>
+
+            <div class="param-group">
+                <label class="param-label">Длительность занятия</label>
+                <div class="slider-wrapper">
+                    <input type="range" id="durationSlider" min="10" max="60" step="5" value="30">
+                    <span class="slider-value" id="durationValue">30 минут</span>
+                </div>
+            </div>
+
+            <button class="btn-cta" id="generateBtn" onclick="generateWorkoutPlan()">Составить план</button>
+        </section>
+
+        <section class="panel" style="justify-content: flex-start;">
+            <h3 class="panel-title" id="outputTitle">Ваш план тренировки</h3>
+            
+            <div id="stateEmpty" class="state-view active empty-state">
+                <div class="empty-state-icon">🏋️‍♂️</div>
+                <p>Выберите параметры слева и нажмите «Составить план», чтобы сгенерировать индивидуальную программу.</p>
+            </div>
+
+            <div id="stateLoading" class="state-view loading-state">
+                <div class="spinner"></div>
+                <p>FitAI составляет оптимальный план. Пожалуйста, подождите...</p>
+            </div>
+
+            <div id="stateResult" class="state-view result-text"></div>
+
+            <div id="chatBox" class="chat-box">
+                <label class="param-label">Есть вопросы по плану? Спросите тренера:</label>
+                <div class="chat-messages" id="chatMessages"></div>
+                <div class="chat-input-row">
+                    <input type="text" id="chatInput" placeholder="Например: Чем заменить планку, болят запястья?..." onkeydown="if(event.key==='Enter') sendChatMessage()">
+                    <button onclick="sendChatMessage()">Отправить</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 FitAI — Разработано в рамках Летней школы AI-агентов. Модель: Gemini 2.0 Flash</p>
+    </footer>
+
+    <div class="toast" id="toast"></div>
+
+    <script type="module">
+        import { GoogleGenAI } from "@google/genai";
+
+        // Глобальное хранилище состояния приложения
+        const config = {
+            goal: "Похудение",
+            level: "Новичок",
+            gear: ["Без инвентаря"],
+            zone: "Всё тело",
+            duration: 30
+        };
+
+        // Данные из ТЗ
+        const optionsData = {
+            goal: ["Похудение", "Набор мышц", "Выносливость", "Гибкость и растяжка", "Общий тонус"],
+            level: ["Новичок", "Средний", "Продвинутый"],
+            gear: ["Без инвентаря", "Гантели", "Коврик", "Резиновые ленты"],
+            zone: ["Всё тело", "Верх тела", "Низ тела", "Кор и пресс"]
+        };
+
+        // Системные настройки ИИ из ТЗ
+        const systemPrompt = "Ты — профессиональный фитнес-тренер по имени FitAI. Составляй конкретные, практичные планы домашних тренировок строго под параметры пользователя. Структура ответа всегда: разминка, основная часть с подходами и повторами, заминка, совет по питанию. Используй эмодзи для разделов. Пиши живым, мотивирующим языком без воды. Отвечай только на русском языке. При уточняющих вопросах сохраняй контекст уже составленного плана.";
+        
+        let aiChatSession = null; // Хранение сессии чата для удержания контекста
+
+        // Инициализация интерфейса параметров (чипы)
+        function initChips() {
+            renderChips('goalChips', optionsData.goal, 'goal', false);
+            renderChips('levelChips', optionsData.level, 'level', false);
+            renderChips('gearChips', optionsData.gear, 'gear', true);
+            renderChips('zoneChips', optionsData.zone, 'zone', false);
+        }
+
+        function renderChips(containerId, options, paramKey, isMulti) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            options.forEach(opt => {
+                const chip = document.createElement('div');
+                chip.className = 'chip';
+                chip.textContent = opt;
+                
+                // Проверка текущего выбранного состояния
+                if (isMulti ? config[paramKey].includes(opt) : config[paramKey] === opt) {
+                    chip.classList.add('selected');
+                }
+
+                chip.onclick = () => {
+                    if (isMulti) {
+                        if (opt === "Без инвентаря") {
+                            config[paramKey] = ["Без инвентаря"];
+                        } else {
+                            config[paramKey] = config[paramKey].filter(item => item !== "Без инвентаря");
+                            if (config[paramKey].includes(opt)) {
+                                config[paramKey] = config[paramKey].filter(item => item !== opt);
+                            } else {
+                                config[paramKey].push(opt);
+                            }
+                            if (config[paramKey].length === 0) {
+                                config[paramKey] = ["Без инвентаря"];
+                            }
+                        }
+                    } else {
+                        config[paramKey] = opt;
+                    }
+                    renderChips(containerId, options, paramKey, isMulti);
+                };
+                container.appendChild(chip);
+            });
+        }
+
+        // Обработка слайдера длительности
+        const slider = document.getElementById('durationSlider');
+        const sliderVal = document.getElementById('durationValue');
+        slider.oninput = function() {
+            config.duration = this.value;
+            sliderVal.textContent = `${this.value} минут`;
+        };
+
+        // Переключение вкладок навигации (Демонстрационный режим)
+        window.switchTab = function(tabName) {
+            document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            if (tabName === 'nutrition') {
+                showToast(`Вкладка Советы по питанию под цель "${config.goal}"`);
+            } else if (tabName === 'progress') {
+                showToast("Вкладка Рекомендации по отслеживанию результатов");
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, 3000);
+        }
+
+        // Основная функция генерации плана через Gemini API
+        window.generateWorkoutPlan = async function() {
+            const apiKey = document.getElementById('apiKeyInput').value.trim();
+            if (!apiKey) {
+                alert('Пожалуйста, укажите ваш Gemini API Key в правом верхнем углу страницы.');
+                return;
+            }
+
+            // Переключение интерфейса на загрузку
+            toggleStates('loading');
+            document.getElementById('chatBox').classList.remove('active');
+            document.getElementById('chatMessages').innerHTML = '';
+
+            try {
+                // Корректная инициализация SDK в соответствии со спецификацией Google Gen AI
+                const ai = new GoogleGenAI({ apiKey: apiKey });
+                
+                // Формирование промпта по шаблону из ТЗ
+                const userPrompt = `Составь план домашней тренировки:
+- Цель: ${config.goal}
+- Уровень подготовки: ${config.level}
+- Инвентарь: ${config.gear.join(', ')}
+- Акцент: ${config.zone}
+- Длительность: ${config.duration} минут
+
+Формат: разминка, основная часть с подходами, заминка, совет по питанию.`;
+
+                // Инициализация мультиповоротного чата с системными инструкциями для сохранения контекста
+                aiChatSession = ai.chats.create({
+                    model: 'gemini-1.5-flash',
+                    config: {
+                        systemInstruction: systemPrompt,
+                        temperature: 0.7,
+                        maxOutputTokens: 1024
+                    }
+                });
+
+                // Отправка первого запроса
+                const response = await aiChatSession.sendMessage({ message: userPrompt });
+                
+                // Вывод результатов
+                document.getElementById('stateResult').textContent = response.text;
+                toggleStates('result');
+                document.getElementById('chatBox').classList.add('active');
+
+            } catch (error) {
+                console.error(error);
+                alert('Произошла ошибка при обращении к API: ' + error.message);
+                toggleStates('empty');
+            }
+        }
+
+        // Отправка сообщений в чат (контекстное обсуждение тренировки)
+        window.sendChatMessage = async function() {
+            const inputEl = document.getElementById('chatInput');
+            const userText = inputEl.value.trim();
+            if (!userText || !aiChatSession) return;
+
+            inputEl.value = '';
+            appendMessage(userText, 'user');
+
+            try {
+                // Отправка сообщения в существующую сессию чата (сохраняет контекст)
+                const response = await aiChatSession.sendMessage({ message: userText });
+                appendMessage(response.text, 'ai');
+            } catch (error) {
+                console.error(error);
+                appendMessage('Ошибка отправки: не удалось получить ответ тренера.', 'ai');
+            }
+        }
+
+        function appendMessage(text, sender) {
+            const container = document.getElementById('chatMessages');
+            const msgEl = document.createElement('div');
+            msgEl.className = `message ${sender}`;
+            msgEl.textContent = text;
+            container.appendChild(msgEl);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function toggleStates(state) {
+            document.getElementById('stateEmpty').classList.remove('active');
+            document.getElementById('stateLoading').classList.remove('active');
+            document.getElementById('stateResult').classList.remove('active');
+
+            if (state === 'empty') document.getElementById('stateEmpty').classList.add('active');
+            if (state === 'loading') document.getElementById('stateLoading').classList.add('active');
+            if (state === 'result') document.getElementById('stateResult').classList.add('active');
+        }
+
+        // Старт
+        initChips();
+    </script>
+</body>
+</html>
